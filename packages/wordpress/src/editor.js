@@ -190,16 +190,26 @@ const settle = setInterval(() => { paint(); if (++tries > 20) clearInterval(sett
 
 function show(it) {
  setState({active: it.uid});
- if (it.clientId) {
+ const doc = canvas(), editable = richElement(doc, it);
+ // Gutenberg may collapse a store-only selection when it moves focus from the sidebar.
+ // Focus the rich text first, then select the range in the canvas itself, including inside links.
+ let range = ranges(doc, [it]).get(it.uid);
+ if (editable?.isContentEditable && range) {
+  editable.focus({preventScroll: true});
+  // Focus can redraw the rich text. Match the range against the live canvas before selecting.
+  range = ranges(doc, [it]).get(it.uid);
+  const selection = doc.getSelection();
+  if (range && selection) {
+   selection.removeAllRanges();
+   selection.addRange(range);
+  }
+ } else if (it.clientId) {
+  // Some blocks do not render a focusable rich-text field in the canvas.
   dispatch('core/block-editor').selectBlock(it.clientId);
   dispatch('core/block-editor').selectionChange(it.clientId, it.key, it.start, it.end);
  }
- const doc = canvas(), range = ranges(doc, [it]).get(it.uid), node = range?.startContainer;
- if (!it.clientId && range) {   // the title is not a block: select the fragment in the page itself
-  richElement(doc, it)?.focus();
-  doc.getSelection().removeAllRanges(); doc.getSelection().addRange(range);
- }
- (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node || richElement(doc, it))?.scrollIntoView({block: 'center', behavior: 'smooth'});
+ const node = range?.startContainer;
+ (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node || editable)?.scrollIntoView({block: 'center', behavior: 'smooth'});
 }
 
 const short = s => (s.length > 70 ? s.slice(0, 67).trimEnd() + '…' : s);

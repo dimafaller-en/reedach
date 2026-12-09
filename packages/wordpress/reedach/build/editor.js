@@ -924,17 +924,22 @@
   }, 500);
   function show(it) {
     setState({ active: it.uid });
-    if (it.clientId) {
+    const doc = canvas(), editable = richElement(doc, it);
+    let range = ranges(doc, [it]).get(it.uid);
+    if (editable?.isContentEditable && range) {
+      editable.focus({ preventScroll: true });
+      range = ranges(doc, [it]).get(it.uid);
+      const selection = doc.getSelection();
+      if (range && selection) {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    } else if (it.clientId) {
       dispatch("core/block-editor").selectBlock(it.clientId);
       dispatch("core/block-editor").selectionChange(it.clientId, it.key, it.start, it.end);
     }
-    const doc = canvas(), range = ranges(doc, [it]).get(it.uid), node = range?.startContainer;
-    if (!it.clientId && range) {
-      richElement(doc, it)?.focus();
-      doc.getSelection().removeAllRanges();
-      doc.getSelection().addRange(range);
-    }
-    (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node || richElement(doc, it))?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const node = range?.startContainer;
+    (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node || editable)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   var short = (s) => s.length > 70 ? s.slice(0, 67).trimEnd() + "…" : s;
   var capital = (it, word) => /^\p{Lu}/u.test(it.fragment) ? word[0].toUpperCase() + word.slice(1) : word;

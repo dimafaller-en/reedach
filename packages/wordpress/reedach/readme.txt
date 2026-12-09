@@ -2,7 +2,7 @@
 Contributors: dimafaller
 Tags: russian, proofreading, writing, style, gutenberg
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 0.6.3
 License: GPLv2 or later
@@ -65,6 +65,7 @@ No, only with the block editor.
 == Changelog ==
 
 = 0.6.3 =
+* Fix text selection when clicking a hint in the block editor, including text inside links.
 * Markdown: keep advice without an unsafe replacement that would damage links or emphasis.
 * Digit grouping leaves IPv4 addresses, alphanumeric identifiers, and postcodes before an address unchanged.
 * Optional ё suggestions leave email addresses and URLs unchanged.
