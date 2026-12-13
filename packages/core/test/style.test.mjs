@@ -48,7 +48,7 @@ const SAMPLES={
  'adjective-metaphor':'У него железная воля.',
  'passive-reflexive-impersonal':'Завтра будут проводиться замеры.',
  'syntax-fragment-start':'Курс стоит дорого. Плюс доставка.',
- 'connective-start':'Цена выросла. Поэтому мы сменили поставщика.',
+ 'connective-start':'Цена выросла. Поэтому мы сменили поставщика. Однако сроки всё равно сдвинулись.',
  'generic-start':'Обычно заказчики спрашивают про сроки.',
  'banal-intro':'Все мы знаем, что стекло бьётся.',
  'back-reference':'Как я писал, сроки сорвались.',
@@ -252,4 +252,64 @@ test('«ё» only when asked',()=>{
  const yo=(w,o)=>checkStyle(textBlocks(w),o).filter(it=>it.id==='typo-yo').map(it=>it.replace[0]);
  assert.deepEqual(yo('Еще ее черный кот. Все ушли.'),[]);
  assert.deepEqual(yo('Еще ее черный кот. Все ушли.',{yo:true}),['Ещё','её','чёрный']);
+});
+test('context exclusions protect homonyms and technical terms without losing real hits',()=>{
+ const idsOf=w=>checkStyle(textBlocks(w)).map(i=>i.id);
+ assert.ok(idsOf('Мы продаём картины в рамках договора.').includes('bureaucratese-verbs'));
+ assert.ok(!idsOf('Стекло и глухие панели в рамках со стойками.').includes('bureaucratese-verbs'));
+ assert.ok(!idsOf('Картины в рамках из алюминия и для фото.').includes('bureaucratese-verbs'));
+ assert.ok(idsOf('Комиссия рассмотрела на предмет соответствия все заявки.').includes('bureaucratese-verbs'));
+ assert.ok(idsOf('Посмотрели на предмет соответствия требованиям.').includes('bureaucratese-verbs'));
+ assert.ok(idsOf('Проверили товар на предмет бытовых дефектов.').includes('bureaucratese-verbs'));
+ assert.ok(!idsOf('Наткнулся на предмет мебели.').includes('bureaucratese-verbs'));
+ assert.ok(!idsOf('Наткнулся на предмет в темноте.').includes('bureaucratese-verbs'));
+ assert.ok(!idsOf('Указал на предмет мебели.').includes('bureaucratese-verbs'));
+ assert.ok(idsOf('Продуктовая коммуникация помогает проводить опросы.').includes('bureaucratese-latinisms'));
+ assert.ok(idsOf('Коммуникация с клиентами на объекте важна.').includes('bureaucratese-latinisms'));
+ assert.ok(idsOf('Коммуникация с клиентами помогает подводить итоги.').includes('bureaucratese-latinisms'));
+ const commText='Коммуникация с клиентами важна при подведении итогов.';
+ const commHits=checkStyle(textBlocks(commText)).filter(i=>i.id==='bureaucratese-latinisms').map(i=>commText.slice(i.start,i.end));
+ assert.deepEqual(commHits,['Коммуникация']);
+ assert.ok(idsOf('Коммуникация на стенде.').includes('bureaucratese-latinisms'));
+ assert.ok(!idsOf('Проверяем пол и потолок, смотрим, где идут коммуникации.').includes('bureaucratese-latinisms'));
+ assert.ok(idsOf('У него типа встреча.').includes('intro-oral'));
+ assert.ok(!idsOf('Конструкция тяжёлого типа и перегородки модульного типа.').includes('intro-oral'));
+});
+test('connective-start ignores single occurrence and flags dense repeats',()=>{
+ const conn=w=>checkStyle(textBlocks(w)).filter(i=>i.id==='connective-start');
+ assert.equal(conn('Цена выросла. Поэтому мы сменили поставщика.').length,0);
+ assert.equal(conn('Цена выросла. Поэтому мы сменили поставщика. Однако сроки всё равно сдвинулись.').length,2);
+ const filler='Сталь пришла. '.repeat(21)+'Поэтому срок сдвинут. '.repeat(3);
+ assert.equal(conn(filler).length,3);
+ assert.equal(conn('Сталь пришла. '+filler).length,0);
+});
+test('thin-section skips card series, lists, tables, code and parent headings, keeps lone short section',()=>{
+ const thin=md=>checkStyle(sourceBlocks(md)).filter(i=>i.id==='thin-section').map(i=>sourceBlocks(md)[i.block].text);
+ assert.deepEqual(thin('# Главный\n\n## Этапы\n\n### Заявка\n\nПрисылаете план.\n\n### Замер\n\nПриезжаем на объект.\n\n### Монтаж\n\nСтавим перегородку.\n\n## Подходит\n\n- Для офиса\n- Для банка'),[]);
+ assert.deepEqual(thin('## FAQ\n\n### Вопрос 1?\n\nКороткий ответ.\n\n### Вопрос 2?\n\n'+'Очень подробный ответ на второй вопрос для проверки серии подзаголовков третьего уровня в одном разделе. '.repeat(2)),[]);
+ assert.deepEqual(thin('## Пример\n\nКороткое пояснение.\n\n```js\nconst x = 1;\n```\n\n## Цена\n\n| Объём | Цена |\n|---|---|\n| 10 | 100 |\n\n## Итог\n\nОбъём | Цена\n--- | ---\n10 | 100\n\n## Схема\n\n![Фото](a_(1).png)'),[]);
+ assert.deepEqual(thin('## Цена\n\n| Объём | Цена |\n|---|---|\n| 10 | 100 |\n\n## Доставка\n\nВозим по Москве.'),['Доставка']);
+ assert.deepEqual(thin('## Цена\n\nОбъём | Цена\n--- | ---\n10 | 100\n\n## Доставка\n\nВозим по Москве.'),['Доставка']);
+ assert.deepEqual(thin('## Доставка\n\nВозим по Москве.\n\n# Вторая часть\n\n## Оплата\n\nВозим в срок.'),['Доставка','Оплата']);
+ assert.deepEqual(thin('## Доставка\n\nВозим по Москве.\n\n## Оплата\n\n'+'Принимаем безналичные платежи от юридических лиц и индивидуальных предпринимателей, работаем с НДС и без НДС по договору поставки. '.repeat(2)),['Доставка']);
+ assert.deepEqual(checkStyle([{kind:'h',text:'Короткий'},{kind:'p',text:'Мало.'}]).filter(i=>i.id==='thin-section').map(i=>i.block),[0]);
+});
+test('modality-need and modality-must skip lists and questions unless modalityInLists is set',()=>{
+ const idsOf=(md,o)=>checkStyle(sourceBlocks(md),o).map(i=>i.id);
+ assert.ok(!idsOf('- Нужно приложить план.\n- Дверь должна открываться наружу.\n\nНужно ли согласовать?!').some(id=>id==='modality-need'||id==='modality-must'));
+ assert.ok(idsOf('## Вряд ли он должен платить').includes('modality-must'));
+ const mix='## Нужно приложить план. Кто его подпишет?';
+ const mixMod=checkStyle(sourceBlocks(mix)).filter(i=>i.id==='modality-need'||i.id==='modality-must');
+ assert.deepEqual(mixMod.map(i=>sourceBlocks(mix)[i.block].text.slice(i.start,i.end)),['Нужно']);
+ assert.ok(idsOf('- Нужно приложить план.',{modalityInLists:true}).includes('modality-need'));
+ assert.ok(idsOf('Вход должен быть заметным и удобным.').includes('modality-must'));
+ assert.ok(idsOf('Вход должен быть заметным и удобным.').includes('adjective-marketing'));
+});
+test('word-repeat uses stem endings instead of 5-char prefix',()=>{
+ const rep=w=>checkStyle(textBlocks(w)).filter(i=>i.id==='word-repeat').map(i=>w.slice(i.start,i.end));
+ assert.deepEqual(rep('Монтаж металлических конструкций и металлоконструкций на металлическом каркасе.'),[]);
+ assert.deepEqual(rep('Опытные специалисты работают специальными инструментами для специалистов.'),[]);
+ assert.deepEqual(rep('Грид-контейнер задаёт сетку, размер контейнера меняется, внутри контейнера стоят блоки.'),['контейнера']);
+ assert.deepEqual(rep('Материал привезли. Для материала нужен паспорт. Материалы приняли.'),['Материалы']);
+ assert.deepEqual(rep('Сначала система работала, потом работали датчики, но всё работало медленно.'),['работало']);
 });

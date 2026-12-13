@@ -4,7 +4,7 @@ Tags: russian, proofreading, writing, style, gutenberg
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.3
+Stable tag: 0.6.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,9 @@ No, only with the block editor.
 2. Ready fixes, "Skip" for a hint you want to keep, and a way to bring it back.
 
 == Changelog ==
+
+= 0.6.4 =
+* Fewer false positives in style checks: context exceptions for literal phrases («в рамках», «на предмет», «типа», engineering «коммуникации»), density threshold for introductory connectives, quieter short-section checks on card grids, lists, and tables, no modality warnings inside checklists and questions, and cleaner word-repeat stemming.
 
 = 0.6.3 =
 * Fix text selection when clicking a hint in the block editor, including text inside links.

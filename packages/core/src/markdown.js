@@ -34,19 +34,25 @@ function inline(line,base,from,kind){
  }
  return {text,map,kind,gaps};
 }
+const cells=s=>s.trim().replace(/^\|/,'').replace(/\|$/,'').split(/(?<!\\)\|/);
+const isTable=(h,s)=>{const st=s.trim();if(!h.includes('|')||!st.includes('|'))return false;const sc=cells(st);return sc.length>0&&(sc.length>=2||h.trim().startsWith('|')&&st.startsWith('|'))&&sc.length===cells(h).length&&sc.every(c=>/^\s*:?-{2,}:?\s*$/.test(c));};
 // Markdown source → paragraphs, list items and headings; code, images, galleries and tables are left alone.
 export function sourceBlocks(src){
- const blocks=[];let cur=null,fence=false,pos=0;
+ const blocks=[],lines=src.split('\n');let cur=null,fence=false,table=false,pos=0,lastH=null;
  const flush=()=>{if(cur&&cur.text.trim())blocks.push(cur);cur=null;};
- for(const line of src.split('\n')){
-  const start=pos;pos+=line.length+1;let m;
-  if(/^\s*(?:```|~~~)/.test(line)){flush();fence=!fence;continue;}
+ const markMedia=()=>{if(lastH)lastH.media=true;};
+ for(let idx=0;idx<lines.length;idx++){
+  const line=lines[idx],start=pos;pos+=line.length+1;let m;
+  if(/^\s*(?:```|~~~)/.test(line)){flush();table=false;fence=!fence;if(fence)markMedia();continue;}
   if(fence)continue;
-  if(!line.trim()||/^\s*(?::::|\|)/.test(line)||/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(line)||/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flush();continue;}
+  if(table){if(line.trim()&&line.includes('|')&&!/^\s*(?:#{1,6}\s|:::|[-*+]\s|\d+[.)]\s|>)/.test(line))continue;table=false;}
   const quote=/^\s{0,3}(?:>\s?)+/.exec(line)?.[0].length||0;
-  if((m=/^\s{0,3}#{1,6}\s+/.exec(line))){flush();const b=inline(line,start,m[0].length,'h');if(b.text.trim())blocks.push(b);continue;}
+  if((m=/^\s{0,3}(#{1,6})\s+/.exec(line))){flush();const b=inline(line,start,m[0].length,'h');if(b.text.trim()){b.tag='H'+m[1].length;blocks.push(b);lastH=b;}continue;}
+  if(!/^\s*(?::::|[-*+]\s|\d+[.)]\s|>)/.test(line)&&idx+1<lines.length&&isTable(line,lines[idx+1])){flush();markMedia();table=true;continue;}
+  if(!line.trim()||/^\s*(?::::|\|)/.test(line)||/^\s*!\[[^\]]*\]\([^)]*\)\s*$/.test(line)||/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flush();if(/^\s*!\[/.test(line))markMedia();continue;}
   if((m=/^\s*(?:[-*+]|\d+[.)])\s+/.exec(line.slice(quote)))){flush();cur=inline(line,start,quote+m[0].length,'li');continue;}
   const part=inline(line,start,quote,'p');
+  if(!part.text.trim()&&part.gaps.length)markMedia();
   // No push(...list): a line of 100k+ characters would overflow the call stack.
   if(cur){const at=cur.text.length+1;cur.gaps.push(at-1);for(const g of part.gaps)cur.gaps.push(g+at);cur.text+=' '+part.text;cur.map.push(start-1);for(const k of part.map)cur.map.push(k);}else cur=part;
  }

@@ -16,12 +16,27 @@ test('hints land on the same words in the source',()=>{
  assert.equal(src.slice(typo.start,typo.end),'Вторая');
 });
 
-test('unclosed marks do not rescan the line, links with inner parentheses still parse',()=>{
- for(const bad of ['<a'.repeat(80000),'!['.repeat(80000),']('.repeat(80000),'![a]('.repeat(40000)]){
+ test('unclosed marks do not rescan the line, links with inner parentheses still parse',()=>{
+ for(const bad of ['<a'.repeat(80000),'!['.repeat(80000),']('.repeat(80000),'![a]('.repeat(40000),'A | B\n--- | ---'+' '.repeat(80000)+'!']){
   const t=performance.now();sourceBlocks(bad);assert.ok(performance.now()-t<1000,bad.slice(0,6)+' took too long');
  }
  assert.equal(sourceBlocks('Смотри [вики](https://ru.wikipedia.org/wiki/Тест_(значения)) и <b>жирный</b> ![x](a.png) текст.')[0].text,'Смотри вики и жирный   текст.');
  assert.equal(sourceBlocks('a ](b <c')[0].text,'a ](b <c');
  const long='x'.repeat(200000),[b]=sourceBlocks('Строка\n'+long);
  assert.equal(b.text.length,7+long.length);
+});
+
+test('tables with and without outer pipes are skipped and mark heading media',()=>{
+ for(const tbl of ['| A | B |\n| --- | --- |\n| X | Y |','A | B\n--- | ---\nX | Y','A | B\n| --- | --- |\nX | Y','| Цена |\n| --- |\n| 100 |']){
+  const bs=sourceBlocks('## Заголовок\n\n'+tbl);
+  assert.deepEqual(bs.map(b=>[b.kind,b.text,!!b.media]),[['h','Заголовок',true]]);
+ }
+ const mismatch=sourceBlocks('## Заголовок\n\nПлан | Факт | Разница\n--- | ---');
+ assert.deepEqual(mismatch.map(b=>[b.kind,b.text,!!b.media]),[['h','Заголовок',false],['p','План | Факт | Разница --- | ---',false]]);
+ const lone=sourceBlocks('## Заголовок\n\n--- | ---');
+ assert.deepEqual(lone.map(b=>[b.kind,b.text,!!b.media]),[['h','Заголовок',false],['p','--- | ---',false]]);
+ const lonePipes=sourceBlocks('## Цена\n\n| --- | --- |');
+ assert.deepEqual(lonePipes.map(b=>[b.kind,b.text,!!b.media]),[['h','Цена',false]]);
+ const hdrPipe=sourceBlocks('## План | Факт\n--- | ---');
+ assert.deepEqual(hdrPipe.map(b=>[b.kind,b.text,!!b.media]),[['h','План | Факт',false],['p','--- | ---',false]]);
 });

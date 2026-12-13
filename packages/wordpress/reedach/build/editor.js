@@ -1,4 +1,4 @@
-/* Reedach 0.6.3 for WordPress — https://github.com/dimafaller-en/reedach. Source: packages/wordpress/src. Includes the Reedach core (MIT). */
+/* Reedach 0.6.4 for WordPress — https://github.com/dimafaller-en/reedach. Source: packages/wordpress/src. Includes the Reedach core (MIT). */
 (() => {
   // ../core/src/rules.js
   var CATEGORIES = { paronym: "Пароним", borrowing: "Заимствование", generalization: "Обобщение", euphemism: "Эвфемизм", preachy: "Назидание", filler: "Вода", slang: "Жаргон", stamp: "Штамп", bureaucratese: "Канцелярит", vague: "Неконкретно", evaluation: "Оценка", modality: "Модальность", intro: "Вводное", time: "Паразит времени", pleonasm: "Плеоназм", pronoun: "Местоимение", adjective: "Прилагательное", kotory: "«Который»", syntax: "Синтаксис", passive: "Страдательный залог", nominalization: "Отглагольное", repetition: "Повтор", length: "Длина", numbers: "Числа", structure: "Структура", mistake: "Частая ошибка", colloquial: "Просторечие", typography: "Типографика", ui: "Текст интерфейса", yo: "Буква ё" };
@@ -25,7 +25,7 @@
     { id: "intro-transition", category: "intro", start: true, message: "Переходная фраза занимает место: смена темы и так видна читателю.", fix: "Убрать и начать с сути.", words: ["во-первых", "во-вторых", "в-третьих", "для начала", "далее", "прежде всего", "отметим также", "перейдем к", "пару слов о", "следует остановиться"] },
     { id: "intro-structure", category: "intro", start: true, message: "Фраза об устройстве текста обещает то, что читатель и так увидит.", fix: "Убрать и сразу дать итог или сам материал.", words: ["рассмотрим", "подведем итог", "подведем итоги", "в завершение", "в заключение", "какие выводы"] },
     { id: "intro-example", category: "intro", start: true, message: "Вводное слово перед примером можно заменить двоеточием.", fix: "Поставить двоеточие или вынести пример отдельно.", words: ["к примеру", "допустим", "предположим", "представьте", "представим", "скажем"] },
-    { id: "intro-oral", category: "intro", message: "Слова из устной речи делают письменный текст разговорным.", fix: "Убрать или заменить словом по делу.", words: ["вроде", "супер", "плевать", "короче", "так сказать", "типа", "в общем-то", "вообще-то", "собственно", "ну", "эх", "ох", "ах", "ой", "хм", "эм"] },
+    { id: "intro-oral", category: "intro", message: "Слова из устной речи делают письменный текст разговорным.", fix: "Убрать или заменить словом по делу.", except: { "типа": { before: /(?<![а-яa-z])(?!(?:ничего|чего|кого|него|его|много|немного|мало)\s+$)[а-яa-z]+(?:ого|его)\s+$/ } }, words: ["вроде", "супер", "плевать", "короче", "так сказать", "типа", "в общем-то", "вообще-то", "собственно", "ну", "эх", "ох", "ах", "ой", "хм", "эм"] },
     { id: "intro-self-correction", category: "intro", message: "Поправка на ходу вроде «то есть» показывает, что фраза сначала вышла неточной.", fix: "Сразу написать точную формулировку.", words: ["то есть", "иными словами", "другими словами", "проще говоря", "грубо говоря"] },
     { id: "intro-attention", category: "intro", message: "Просьба обратить внимание ничего не сообщает: внимание привлекает оформление.", fix: "Написать сам факт и выделить его оформлением.", words: ["обращаем внимание", "обращаю внимание", "обращайте внимание", "обратите внимание", "хочу обратить внимание", "доводим до вашего сведения", "важно отметить", "следует отметить", "необходимо отметить", "стоит отметить", "хочу отметить"] },
     { id: "intro-obviousness", category: "intro", message: "Слова об очевидности ослабляют мысль: если это ясно, говорить об этом незачем.", fix: "Убрать и сразу сказать суть.", words: ["как известно", "ни для кого не секрет", "не секрет", "общеизвестно", "всем известно", "безусловно", "несомненно", "разумеется", "очевидно", "естественно"] },
@@ -45,8 +45,8 @@
     // Pronoun
     { id: "pronoun-dannyy", category: "pronoun", message: "Слово «данный» звучит канцелярски и ничего не уточняет.", fix: "Заменить на «этот» или назвать предмет прямо.", words: ["данный", "данная", "данное", "данную", "данной", "данного", "данном", "данному"] },
     // Bureaucratese and nominalization
-    { id: "bureaucratese-verbs", category: "bureaucratese", message: "Канцелярский оборот звучит как отписка и скрывает суть.", fix: "Заменить простым глаголом или словом: делать, для, чтобы, это.", swap: { "осуществлени": "выполнение, проведение", "осуществл": "делать, проводить, выполнять", "имеет место": "есть, происходит", "имеют место": "есть, происходят", "имел место": "был, произошёл", "имело место": "было, произошло", "вышеуказанный": "этот, указанный", "вышеупомянутый": "этот, упомянутый", "нижеследующий": "следующий" }, hints: { "в рамках": "Заменить предлогом: в, по, внутри.", "в целях": "Заменить: для, чтобы.", "с целью": "Заменить: чтобы, для.", "на предмет": "Заменить: о, на, чтобы проверить.", "посредством": "Заменить: через, с помощью.", "являет": "Убрать слово: «Москва — столица», а не «Москва является столицей».", "являть": "Убрать слово: «Москва — столица», а не «Москва является столицей»." }, words: ["осуществл*", "имеет место", "имеют место", "имел место", "имело место", "в рамках", "в целях", "с целью", "на предмет", "посредством", "является", "являются", "являться", "вышеуказанный", "вышеупомянутый", "нижеследующий"] },
-    { id: "bureaucratese-latinisms", category: "bureaucratese", message: "Иностранное слово там, где есть простое русское, затрудняет чтение.", fix: "Заменить обычным русским словом.", swap: { "коммуникац": "общение, связь", "компетенц": "умение, знания, круг обязанностей", "минимизир": "сократить, уменьшить", "минимизац": "сокращение, уменьшение", "конкретизир": "уточнить", "релевантн": "подходящий, нужный, уместный", "нерелевантн": "неподходящий, лишний", "конкурентоспособн": "выгодный, не уступает другим", "стагнац": "застой", "конъюнктур": "положение на рынке, спрос", "деградац": "упадок, ухудшение", "имплементир": "внедрить, ввести", "имплементац": "внедрение", "консолидир": "объединить, собрать", "консолидац": "объединение", "синерги": "совместная польза, выгода от объединения", "функционал": "возможности, функции" }, words: ["коммуникац*", "компетенц*", "минимизир*", "минимизац*", "конкретизир*", "релевантн*", "нерелевантн*", "конкурентоспособн*", "стагнац*", "конъюнктур*", "деградац*", "имплементир*", "имплементац*", "консолидир*", "консолидац*", "синерги*", "функционал"] },
+    { id: "bureaucratese-verbs", category: "bureaucratese", message: "Канцелярский оборот звучит как отписка и скрывает суть.", fix: "Заменить простым глаголом или словом: делать, для, чтобы, это.", except: { "в рамках": { after: /^\s+(?:со?\s+(?:стойк|стекл|заполнен|панел|уплотнител|резин|фурнитур)|из\s+(?:алюмин|дерев|металл|пластик|пвх|профил|стал|багет)|для\s+(?:картин|фото|диплом|сертификат|зеркал|вышивк|остеклен|двер|окон|стекл)|(?:двер[ией]|окон|окна|проем|створк|багет|картин|зеркал|фото(?:граф)?)(?![а-яa-z]))/ }, "на предмет": { before: /(?<![а-яa-z])(?:наткну[лт][а-я]*|натолкну[лт][а-я]*|споткну[лт][а-я]*)\s+$/, after: /^\s+(?:мебел[иью]|интерьер(?:а|у|ом|е|ов)?|гардероб(?:а|у|ом|е)?|быт(?:а|у|ом)?|искусств(?:а|у|ом|е)?|одежд(?:ы|е|у|ой)?|роскош[иью]|обиход(?:а|у|ом|е)?|культ(?:а|у|ом|е)?)(?![а-яa-z])/ } }, swap: { "осуществлени": "выполнение, проведение", "осуществл": "делать, проводить, выполнять", "имеет место": "есть, происходит", "имеют место": "есть, происходят", "имел место": "был, произошёл", "имело место": "было, произошло", "вышеуказанный": "этот, указанный", "вышеупомянутый": "этот, упомянутый", "нижеследующий": "следующий" }, hints: { "в рамках": "Заменить предлогом: в, по, внутри.", "в целях": "Заменить: для, чтобы.", "с целью": "Заменить: чтобы, для.", "на предмет": "Заменить: о, на, чтобы проверить.", "посредством": "Заменить: через, с помощью.", "являет": "Убрать слово: «Москва — столица», а не «Москва является столицей».", "являть": "Убрать слово: «Москва — столица», а не «Москва является столицей»." }, words: ["осуществл*", "имеет место", "имеют место", "имел место", "имело место", "в рамках", "в целях", "с целью", "на предмет", "посредством", "является", "являются", "являться", "вышеуказанный", "вышеупомянутый", "нижеследующий"] },
+    { id: "bureaucratese-latinisms", category: "bureaucratese", message: "Иностранное слово там, где есть простое русское, затрудняет чтение.", fix: "Заменить обычным русским словом.", except: { "коммуникац": { near: ["инженерн*", "строительн*", "подземн*", "наружн*", "скрытые", "скрытых", "скрытым", "скрытыми", "скрытого", "скрытому", "скрытом", "скрытая", "скрытую", "скрытой", "скрытое", "тепло*", "водо*", "газо*", "электро*", "кабел*", "проводк*", "провода", "проводов", "проводам", "проводами", "проводах", "труб*", "вентиляц*", "канализац*", "отоплен*", "кондиционир*", "сантех*", "дренаж*", "трасс*", "магистрал*", "разводк*", "проклад*", "подвод коммуникац*", "подвода коммуникац*", "подводу коммуникац*", "подводом коммуникац*", "подводе коммуникац*", "подводк*", "подведени* коммуникац*", "пол", "пола", "полу", "полом", "потолок", "потолка", "потолком", "потолке", "стена", "стены", "стене", "стену", "стеной", "стеною", "стен", "стенам", "стенами", "стенах"] } }, swap: { "коммуникац": "общение, связь", "компетенц": "умение, знания, круг обязанностей", "минимизир": "сократить, уменьшить", "минимизац": "сокращение, уменьшение", "конкретизир": "уточнить", "релевантн": "подходящий, нужный, уместный", "нерелевантн": "неподходящий, лишний", "конкурентоспособн": "выгодный, не уступает другим", "стагнац": "застой", "конъюнктур": "положение на рынке, спрос", "деградац": "упадок, ухудшение", "имплементир": "внедрить, ввести", "имплементац": "внедрение", "консолидир": "объединить, собрать", "консолидац": "объединение", "синерги": "совместная польза, выгода от объединения", "функционал": "возможности, функции" }, words: ["коммуникац*", "компетенц*", "минимизир*", "минимизац*", "конкретизир*", "релевантн*", "нерелевантн*", "конкурентоспособн*", "стагнац*", "конъюнктур*", "деградац*", "имплементир*", "имплементац*", "консолидир*", "консолидац*", "синерги*", "функционал"] },
     { id: "nominalization-support-verbs", category: "nominalization", message: "Глагол плюс существительное длиннее и тяжелее одного глагола.", fix: "Заменить одним глаголом: «монтировать» вместо «производить монтаж».", exact: true, swap: { "принимать участие": "участвовать", "принять участие": "поучаствовать", "принял участие": "участвовал", "приняли участие": "участвовали", "принимаю участие": "участвую", "принимаем участие": "участвуем", "принимает участие": "участвует", "принимают участие": "участвуют", "оказать помощь": "помочь", "оказывать помощь": "помогать", "оказали помощь": "помогли", "оказываем помощь": "помогаем", "производить монтаж": "монтировать", "произвести монтаж": "смонтировать", "произвели монтаж": "смонтировали", "производим монтаж": "монтируем", "производить замену": "заменять", "произвести замену": "заменить", "произвели замену": "заменили", "производим замену": "заменяем", "производить ремонт": "ремонтировать", "произвести ремонт": "отремонтировать", "произвели ремонт": "отремонтировали", "производим ремонт": "ремонтируем" }, hints: { "оказание помощи": "Заменить: помощь, помочь.", "оказ": "Назвать работу глаголом: помочь, сделать, настроить.", "провод": "Назвать работу глаголом: красить, монтировать, чинить.", "провел": "Назвать работу глаголом: покрасили, смонтировали, починили.", "провест": "Назвать работу глаголом: покрасить, смонтировать, починить." }, words: ["принимать участие", "принять участие", "принял участие", "приняли участие", "принимаю участие", "принимаем участие", "принимает участие", "принимают участие", "оказать помощь", "оказывать помощь", "оказали помощь", "оказываем помощь", "оказание помощи", "оказать услуги", "оказывать услуги", "оказали услуги", "оказываем услуги", "оказание услуг", "производить монтаж", "произвести монтаж", "произвели монтаж", "производим монтаж", "производить замену", "произвести замену", "произвели замену", "производим замену", "производить ремонт", "произвести ремонт", "произвели ремонт", "производим ремонт", "проводить работы", "проводим работы", "проводят работы", "провести работы", "провели работы"] },
     // Stamps
     { id: "stamp-cliche", category: "stamp", message: "Оборот затёрт: читатель видит штамп раньше смысла.", fix: "Написать конкретный факт или действие без оборота.", words: ["сочета* в себе", "на каждом шагу", "в сухом остатке", "на помощь приходят", "на помощь приходит", "легко и просто", "без промедления", "прямиком", "расширить географию", "расширили географию", "играет важную роль", "играют важную роль", "играет ключевую роль", "играют ключевую роль", "играет большую роль", "играют большую роль", "как показывает практика", "на высоком уровне", "на должном уровне", "на новый уровень", "время покажет"] },
@@ -389,7 +389,11 @@
     const words = /^[а-яё]+(?:,\s*[а-яё]+)*$/i.test(right) ? right.split(/,\s*/) : null;
     return { rule: { ...rule, pairs: void 0, fix: "Правильно: " + right + ". " + note, ...words && { variants: words } }, re: new RegExp(where === "до" ? before : where === "любой" ? after + "|" + before : after, "g") };
   }
-  var compiled = RULES.flatMap((rule) => rule.pairs ? rule.pairs.map((p) => pairRule(rule, p)) : [{ rule, re: compile(rule) }]);
+  var toExceptRe = (v) => v instanceof RegExp ? v.global || v.sticky ? new RegExp(v.source, v.flags.replace(/[gy]/g, "")) : v : Array.isArray(v) ? v.length ? new RegExp("(?<![" + L + "])(?:" + v.map((w) => w.trim().split(/\s+/).map(tokenSource).join("\\s+")).join("|") + ")(?![" + L + "])") : null : new RegExp(v);
+  var compileExcept = (e) => e && { ...e.before != null && { before: toExceptRe(e.before) }, ...e.after != null && { after: toExceptRe(e.after) }, ...e.near != null && { near: toExceptRe(e.near) } };
+  var ruleExcept = (r) => r.exceptBefore != null || r.exceptAfter != null || r.exceptNear != null ? compileExcept({ before: r.exceptBefore, after: r.exceptAfter, near: r.exceptNear }) : null;
+  var mapExcept = (m) => m && Object.fromEntries(Object.entries(m).map(([k, v]) => [k, compileExcept(v)]));
+  var compiled = RULES.flatMap((rule) => rule.pairs ? rule.pairs.map((p) => pairRule(rule, p)) : [{ rule, re: compile(rule), exRule: ruleExcept(rule), exMap: mapExcept(rule.except) }]);
   var keyRe = /* @__PURE__ */ new Map();
   var fits2 = (k, word) => {
     if (!/[*\s]/.test(k)) return word.startsWith(k);
@@ -557,6 +561,12 @@
   var PASSIVE = new RegExp("(?<![" + L + "])(?:был|была|было|были|будет|будут)\\s+[" + L + "]+(?:ан|ян|ен|ён|т)(?:а|о|ы)?(?![" + L + "])", "gi");
   var NOMINAL = new RegExp("(?:(?<![" + L + "])[" + L + "]+(?:ние|ния|нию|нием|нии|ость|ости|остью|ция|ции|цию|цией)(?![" + L + "])\\s+){2,}[" + L + "]+(?:ние|ния|нию|нием|нии|ость|ости|остью|ция|ции|цию|цией)(?![" + L + "])", "gi");
   var REPEAT_SKIP = /* @__PURE__ */ new Set(["который", "которая", "которое", "которые", "которых", "которым", "потому", "только", "сейчас", "больше", "меньше", "просто", "сделать", "делать", "чтобы", "когда", "после", "через", "between", "about"]);
+  var RU_END = /(?:ийся|аяся|оеся|ыеся|егося|омуся|ымися|имися|аться|яться|иться|еться|уться|ться|ется|ются|ятся|ого|его|ому|ему|ыми|ими|ами|ями|ает|яет|ует|иет|ать|ять|ить|еть|уть|ыть|ых|их|ах|ях|ов|ев|ей|ом|ем|ою|ею|ой|ей|ую|юю|ая|яя|ое|ее|ые|ие|ый|ий|ию|ия|ие|ии|ам|ям|ет|ют|ят|[аяуюеиыоь])$/;
+  var repeatStem = (w) => {
+    if (!/[а-я]/.test(w)) return w;
+    const m = RU_END.exec(w);
+    return m && m.index >= 4 ? w.slice(0, m.index) : w;
+  };
   function spansOf(b) {
     const text = b.text, before = new Uint32Array(text.length + 1);
     for (const j of b.gaps || []) if (j >= 0 && j < text.length) before[j + 1]++;
@@ -603,12 +613,37 @@
     if (!m || m.index !== lead || !/^[\s.…:!?→»>]*$/.test(seg.slice(m.index + m[0].length))) return null;
     return { start: m.index, end: m.index + m[0].trimEnd().length };
   };
-  function checkStyle(blocks, { maxSentenceWords = 25, maxParagraphWords = 120, yo = false } = {}) {
+  var excluded = (exRule, exMap, low, start, end, sent2) => {
+    const s = sent2 ? sent2.start : 0, e = sent2 ? sent2.end : low.length, ns = Math.max(s, start - 160), ne = Math.min(e, end + 160);
+    const hit = (ex) => ex && (ex.before && ex.before.test(low.slice(ns, start)) || ex.after && ex.after.test(low.slice(end, ne)) || ex.near && ex.near.test(low.slice(ns, ne)));
+    if (exRule && hit(exRule)) return true;
+    if (exMap) {
+      const k = longest2(exMap, low.slice(start, end));
+      if (k && hit(exMap[k])) return true;
+    }
+    return false;
+  };
+  var hLevel = (b) => Number(b.tag?.slice(1)) || 2;
+  var Q_TAIL = /^[!?.…»)"'\s]$/;
+  var isQ = (s) => {
+    if (!s) return false;
+    if (s.q !== void 0) return s.q;
+    for (let k = s.text.length - 1; k >= 0; k--) {
+      const c = s.text[k];
+      if (c === "?") return s.q = true;
+      if (!Q_TAIL.test(c)) break;
+    }
+    return s.q = false;
+  };
+  function checkStyle(blocks, { maxSentenceWords = 25, maxParagraphWords = 120, yo = false, modalityInLists = false } = {}) {
     const issues = [], add = (block, start, end, id, rule) => issues.push({ block, start, end, id, category: rule.category, label: CATEGORIES[rule.category] || rule.category, message: rule.message, fix: rule.fix, ...rule.replace && { replace: rule.replace }, ...rule.exact && { exact: true }, ...rule.variants && { variants: rule.variants } });
+    const connHits = [];
+    let totalSents = 0;
     blocks.forEach((b, i) => {
       const text = b.text, low = norm2(text), list = sentences(text);
+      if (b.kind !== "h") totalSents += list.length;
       const lines = linesOf(b);
-      for (const { rule, re } of compiled) {
+      for (const { rule, re, exRule, exMap } of compiled) {
         if (!re) continue;
         re.lastIndex = 0;
         if (rule.line) {
@@ -622,14 +657,16 @@
           continue;
         }
         for (const m of low.matchAll(re)) {
-          if (rule.start) {
-            const s = sentenceAt(list, m.index);
-            if (!s || low.slice(s.start, m.index).trim() !== "") continue;
-          }
-          {
-            const found = text.slice(m.index, m.index + m[0].length);
-            add(i, m.index, m.index + m[0].length, rule.id, offered(swapped(rule, m[0], found), found));
-          }
+          const needSent = rule.start || exRule || exMap || !modalityInLists && (rule.id === "modality-need" || rule.id === "modality-must");
+          const s = needSent ? sentenceAt(list, m.index) : null;
+          if (rule.start && (!s || low.slice(s.start, m.index).trim() !== "")) continue;
+          const end = m.index + m[0].length;
+          if ((exRule || exMap) && excluded(exRule, exMap, low, m.index, end, s)) continue;
+          if (!modalityInLists && (rule.id === "modality-need" || rule.id === "modality-must") && (b.kind === "li" || isQ(s))) continue;
+          const found = text.slice(m.index, end), hitRule = offered(swapped(rule, m[0], found), found);
+          if (rule.id === "connective-start") {
+            if (b.kind !== "h") connHits.push([i, m.index, end, rule.id, hitRule]);
+          } else add(i, m.index, end, rule.id, hitRule);
         }
       }
       const { plain } = spansOf(b), tech = technical(text);
@@ -667,13 +704,14 @@
         const seen = /* @__PURE__ */ new Map();
         for (const m of low.matchAll(new RegExp("[" + L + "]{7,}", "g"))) {
           if (REPEAT_SKIP.has(m[0])) continue;
-          const stem = m[0].slice(0, 5), list2 = seen.get(stem) || [];
+          const stem = repeatStem(m[0]), list2 = seen.get(stem) || [];
           list2.push(m);
           seen.set(stem, list2);
         }
         for (const ms of seen.values()) if (ms.length >= 3) for (const m of ms.slice(2)) add(i, m.index, m.index + m[0].length, "word-repeat", BUILTIN["word-repeat"]);
       }
     });
+    if (connHits.length >= 2 && totalSents > 0 && connHits.length / totalSents > 0.12) for (const [bi, s, e, id, r] of connHits) add(bi, s, e, id, r);
     blocks.forEach((b, i) => {
       if (b.tag === "H1" && b.text.trim().length > 70) add(i, 0, b.text.length, "title-too-long", BUILTIN["title-too-long"]);
     });
@@ -681,14 +719,27 @@
     if (first && first.b.text.length > 500) add(first.i, 0, Math.min(first.b.text.length, 60), "first-paragraph-long", BUILTIN["first-paragraph-long"]);
     const total = blocks.reduce((n, b) => n + (b.kind === "h" ? 0 : wordCount(b.text)), 0);
     if (first && total > 1500 && !blocks.some((b) => b.tag === "H2" || b.tag === "H3")) add(first.i, 0, Math.min(first.b.text.length, 60), "no-headings", BUILTIN["no-headings"]);
+    const secs = [];
     blocks.forEach((b, i) => {
-      if (b.kind !== "h" || b.tag === "H1") return;
-      let j = i + 1, size = 0;
+      if (b.kind !== "h") return;
+      if (b.tag === "H1") {
+        secs.push({ skip: true, lvl: 1 });
+        return;
+      }
+      let j = i + 1, size = 0, hasLi = false;
       while (j < blocks.length && blocks[j].kind !== "h") {
         size += blocks[j].text.trim().length;
+        if (blocks[j].kind === "li") hasLi = true;
         j++;
       }
-      if (size < 150) add(i, 0, b.text.length, "thin-section", BUILTIN["thin-section"]);
+      const nextH = j < blocks.length ? blocks[j] : null;
+      secs.push({ i, len: b.text.length, lvl: hLevel(b), size, hasLi, media: !!b.media, parent: !!(nextH && hLevel(nextH) > hLevel(b)) });
+    });
+    secs.forEach((sec, k) => {
+      if (sec.skip || sec.size >= 150 || sec.parent || sec.media || sec.hasLi && sec.size > 0) return;
+      const prev = secs[k - 1], next = secs[k + 1];
+      const ok = (x) => x && !x.skip && x.lvl === sec.lvl && x.size > 0 && !x.parent && !x.hasLi && !x.media && (sec.lvl >= 3 || x.size < 150);
+      if (!(sec.size > 0 && (ok(prev) || ok(next)))) add(sec.i, 0, sec.len, "thin-section", BUILTIN["thin-section"]);
     });
     const starts = [];
     blocks.forEach((b, i) => {

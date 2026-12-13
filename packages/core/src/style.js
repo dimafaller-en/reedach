@@ -15,7 +15,11 @@ function pairRule(rule,[forms,near,where,right,note]){
  const words=/^[а-яё]+(?:,\s*[а-яё]+)*$/i.test(right)?right.split(/,\s*/):null;
  return {rule:{...rule,pairs:undefined,fix:'Правильно: '+right+'. '+note,...(words&&{variants:words})},re:new RegExp(where==='до'?before:where==='любой'?after+'|'+before:after,'g')};
 }
-const compiled=RULES.flatMap(rule=>rule.pairs?rule.pairs.map(p=>pairRule(rule,p)):[{rule,re:compile(rule)}]);
+const toExceptRe=v=>v instanceof RegExp?(v.global||v.sticky?new RegExp(v.source,v.flags.replace(/[gy]/g,'')):v):Array.isArray(v)?(v.length?new RegExp('(?<!['+L+'])(?:'+v.map(w=>w.trim().split(/\s+/).map(tokenSource).join('\\s+')).join('|')+')(?!['+L+'])'):null):new RegExp(v);
+const compileExcept=e=>e&&{...(e.before!=null&&{before:toExceptRe(e.before)}),...(e.after!=null&&{after:toExceptRe(e.after)}),...(e.near!=null&&{near:toExceptRe(e.near)})};
+const ruleExcept=r=>(r.exceptBefore!=null||r.exceptAfter!=null||r.exceptNear!=null)?compileExcept({before:r.exceptBefore,after:r.exceptAfter,near:r.exceptNear}):null;
+const mapExcept=m=>m&&Object.fromEntries(Object.entries(m).map(([k,v])=>[k,compileExcept(v)]));
+const compiled=RULES.flatMap(rule=>rule.pairs?rule.pairs.map(p=>pairRule(rule,p)):[{rule,re:compile(rule),exRule:ruleExcept(rule),exMap:mapExcept(rule.except)}]);
 // A rule with swap gives the replacement for the exact word found; the longest matching key wins. A key is a stem
 // («релевантн») or a pattern like the rule's words («памятн* сувенир*»).
 // hints hold advice for words with no drop-in replacement («в рамках проекта» is not «в проекта»).
@@ -164,6 +168,8 @@ const DOUBLE_OK=new Set(['да','нет','ну','так','вот','ни','ха',
 const PASSIVE=new RegExp('(?<!['+L+'])(?:был|была|было|были|будет|будут)\\s+['+L+']+(?:ан|ян|ен|ён|т)(?:а|о|ы)?(?!['+L+'])','gi');
 const NOMINAL=new RegExp('(?:(?<!['+L+'])['+L+']+(?:ние|ния|нию|нием|нии|ость|ости|остью|ция|ции|цию|цией)(?!['+L+'])\\s+){2,}['+L+']+(?:ние|ния|нию|нием|нии|ость|ости|остью|ция|ции|цию|цией)(?!['+L+'])','gi');
 const REPEAT_SKIP=new Set(['который','которая','которое','которые','которых','которым','потому','только','сейчас','больше','меньше','просто','сделать','делать','чтобы','когда','после','через','between','about']);
+const RU_END=/(?:ийся|аяся|оеся|ыеся|егося|омуся|ымися|имися|аться|яться|иться|еться|уться|ться|ется|ются|ятся|ого|его|ому|ему|ыми|ими|ами|ями|ает|яет|ует|иет|ать|ять|ить|еть|уть|ыть|ых|их|ах|ях|ов|ев|ей|ом|ем|ою|ею|ой|ей|ую|юю|ая|яя|ое|ее|ые|ие|ый|ий|ию|ия|ие|ии|ам|ям|ет|ют|ят|[аяуюеиыоь])$/;
+const repeatStem=w=>{if(!/[а-я]/.test(w))return w;const m=RU_END.exec(w);return m&&m.index>=4?w.slice(0,m.index):w;};
 // Blocks map every character to the source; gaps are spaces that stand for code, an image or a line break, not typos.
 // before[k] = gaps before offset k, so "a gap inside s..e" costs the same however many gaps the block has.
 // plain(s, e): s..e maps onto the source one to one, with no removed markup or gap inside; edge(s, e): a gap is right
@@ -190,15 +196,28 @@ function addEdits(issues,blocks){
 // and trailing marks: «Введите имя», «Подробнее →» on their own, not inside a sentence.
 const linesOf=b=>{const out=[];let s=0;for(const j of [...(b.gaps||[])].filter(j=>j>=0&&j<b.text.length).sort((x,y)=>x-y)){out.push([s,j]);s=j+1;}out.push([s,b.text.length]);return out;};
 const lineMatch=(seg,re)=>{const lead=seg.length-seg.trimStart().length;re.lastIndex=0;const m=re.exec(seg);re.lastIndex=0;if(!m||m.index!==lead||!/^[\s.…:!?→»>]*$/.test(seg.slice(m.index+m[0].length)))return null;return {start:m.index,end:m.index+m[0].trimEnd().length};};
+const excluded=(exRule,exMap,low,start,end,sent)=>{
+ const s=sent?sent.start:0,e=sent?sent.end:low.length,ns=Math.max(s,start-160),ne=Math.min(e,end+160);
+ const hit=ex=>ex&&(ex.before&&ex.before.test(low.slice(ns,start))||ex.after&&ex.after.test(low.slice(end,ne))||ex.near&&ex.near.test(low.slice(ns,ne)));
+ if(exRule&&hit(exRule))return true;
+ if(exMap){const k=longest(exMap,low.slice(start,end));if(k&&hit(exMap[k]))return true;}
+ return false;
+};
+const hLevel=b=>Number(b.tag?.slice(1))||2;
+const Q_TAIL=/^[!?.…»)"'\s]$/;
+const isQ=s=>{if(!s)return false;if(s.q!==undefined)return s.q;for(let k=s.text.length-1;k>=0;k--){const c=s.text[k];if(c==='?')return s.q=true;if(!Q_TAIL.test(c))break;}return s.q=false;};
 // blocks: [{text, kind:'p'|'li'|'h', tag?:'H1'|'H2'…}] → issues: [{block,start,end,id,category,label,message,fix}]
 // yo: also suggest «ё» where it is skipped; off by default, as many sites write «е».
-export function checkStyle(blocks,{maxSentenceWords=25,maxParagraphWords=120,yo=false}={}){
+// modalityInLists: also flag «нужно/надо/должен» inside list items and questions; off by default.
+export function checkStyle(blocks,{maxSentenceWords=25,maxParagraphWords=120,yo=false,modalityInLists=false}={}){
  const issues=[],add=(block,start,end,id,rule)=>issues.push({block,start,end,id,category:rule.category,label:CATEGORIES[rule.category]||rule.category,message:rule.message,fix:rule.fix,...(rule.replace&&{replace:rule.replace}),...(rule.exact&&{exact:true}),...(rule.variants&&{variants:rule.variants})});
+ const connHits=[];let totalSents=0;
  blocks.forEach((b,i)=>{
   const text=b.text,low=norm(text),list=sentences(text);
+  if(b.kind!=='h')totalSents+=list.length;
   // A start-only rule needs nothing but spaces between the sentence start and the match.
   const lines=linesOf(b);
-  for(const {rule,re} of compiled){if(!re)continue;re.lastIndex=0;if(rule.line){for(const [s,e] of lines){const m=lineMatch(low.slice(s,e),re);if(m){const a=s+m.start,z=s+m.end,found=text.slice(a,z);add(i,a,z,rule.id,offered(swapped(rule,low.slice(a,z),found),found));}}continue;}for(const m of low.matchAll(re)){if(rule.start){const s=sentenceAt(list,m.index);if(!s||low.slice(s.start,m.index).trim()!=='')continue;}{const found=text.slice(m.index,m.index+m[0].length);add(i,m.index,m.index+m[0].length,rule.id,offered(swapped(rule,m[0],found),found));}}}
+  for(const {rule,re,exRule,exMap} of compiled){if(!re)continue;re.lastIndex=0;if(rule.line){for(const [s,e] of lines){const m=lineMatch(low.slice(s,e),re);if(m){const a=s+m.start,z=s+m.end,found=text.slice(a,z);add(i,a,z,rule.id,offered(swapped(rule,low.slice(a,z),found),found));}}continue;}for(const m of low.matchAll(re)){const needSent=rule.start||exRule||exMap||(!modalityInLists&&(rule.id==='modality-need'||rule.id==='modality-must'));const s=needSent?sentenceAt(list,m.index):null;if(rule.start&&(!s||low.slice(s.start,m.index).trim()!==''))continue;const end=m.index+m[0].length;if((exRule||exMap)&&excluded(exRule,exMap,low,m.index,end,s))continue;if(!modalityInLists&&(rule.id==='modality-need'||rule.id==='modality-must')&&(b.kind==='li'||isQ(s)))continue;const found=text.slice(m.index,end),hitRule=offered(swapped(rule,m[0],found),found);if(rule.id==='connective-start'){if(b.kind!=='h')connHits.push([i,m.index,end,rule.id,hitRule]);}else add(i,m.index,end,rule.id,hitRule);}}
   const {plain}=spansOf(b),tech=technical(text);
   for(const [id,re,fix] of TYPO)for(const m of text.matchAll(re))if(plain(m.index,m.index+m[0].length)&&!tech(m.index)&&(id!=='typo-digits'||!numberIdentifier(text,m)))add(i,m.index,m.index+m[0].length,id,fix?{...BUILTIN[id],replace:[fix(m[0])],exact:true}:BUILTIN[id]);
   for(const m of text.matchAll(/\p{L}+/gu))if(MIXED.test(m[0])&&plain(m.index,m.index+m[0].length)&&!tech(m.index))add(i,m.index,m.index+m[0].length,'typo-mixed-script',BUILTIN['typo-mixed-script']);
@@ -217,15 +236,23 @@ export function checkStyle(blocks,{maxSentenceWords=25,maxParagraphWords=120,yo=
   for(const m of text.matchAll(PASSIVE))add(i,m.index,m.index+m[0].length,'passive-was',BUILTIN['passive-was']);
   for(const m of text.matchAll(NOMINAL))add(i,m.index,m.index+m[0].trimEnd().length,'nominal-chain',BUILTIN['nominal-chain']);
   if(b.kind==='p'&&wordCount(text)>maxParagraphWords)add(i,0,Math.min(text.length,60),'long-paragraph',BUILTIN['long-paragraph']);
-  if(b.kind==='p'){const seen=new Map();for(const m of low.matchAll(new RegExp('['+L+']{7,}','g'))){if(REPEAT_SKIP.has(m[0]))continue;const stem=m[0].slice(0,5),list2=seen.get(stem)||[];list2.push(m);seen.set(stem,list2);}for(const ms of seen.values())if(ms.length>=3)for(const m of ms.slice(2))add(i,m.index,m.index+m[0].length,'word-repeat',BUILTIN['word-repeat']);}
+  if(b.kind==='p'){const seen=new Map();for(const m of low.matchAll(new RegExp('['+L+']{7,}','g'))){if(REPEAT_SKIP.has(m[0]))continue;const stem=repeatStem(m[0]),list2=seen.get(stem)||[];list2.push(m);seen.set(stem,list2);}for(const ms of seen.values())if(ms.length>=3)for(const m of ms.slice(2))add(i,m.index,m.index+m[0].length,'word-repeat',BUILTIN['word-repeat']);}
  });
+ if(connHits.length>=2&&totalSents>0&&connHits.length/totalSents>0.12)for(const [bi,s,e,id,r] of connHits)add(bi,s,e,id,r);
  // Whole-text checks: title, first paragraph, headings, sentences that start with «Я».
  blocks.forEach((b,i)=>{if(b.tag==='H1'&&b.text.trim().length>70)add(i,0,b.text.length,'title-too-long',BUILTIN['title-too-long']);});
  const paras=blocks.map((b,i)=>({b,i})).filter(x=>x.b.kind==='p'),first=paras[0];
  if(first&&first.b.text.length>500)add(first.i,0,Math.min(first.b.text.length,60),'first-paragraph-long',BUILTIN['first-paragraph-long']);
  const total=blocks.reduce((n,b)=>n+(b.kind==='h'?0:wordCount(b.text)),0);
  if(first&&total>1500&&!blocks.some(b=>b.tag==='H2'||b.tag==='H3'))add(first.i,0,Math.min(first.b.text.length,60),'no-headings',BUILTIN['no-headings']);
- blocks.forEach((b,i)=>{if(b.kind!=='h'||b.tag==='H1')return;let j=i+1,size=0;while(j<blocks.length&&blocks[j].kind!=='h'){size+=blocks[j].text.trim().length;j++;}if(size<150)add(i,0,b.text.length,'thin-section',BUILTIN['thin-section']);});
+ const secs=[];
+ blocks.forEach((b,i)=>{if(b.kind!=='h')return;if(b.tag==='H1'){secs.push({skip:true,lvl:1});return;}let j=i+1,size=0,hasLi=false;while(j<blocks.length&&blocks[j].kind!=='h'){size+=blocks[j].text.trim().length;if(blocks[j].kind==='li')hasLi=true;j++;}const nextH=j<blocks.length?blocks[j]:null;secs.push({i,len:b.text.length,lvl:hLevel(b),size,hasLi,media:!!b.media,parent:!!(nextH&&hLevel(nextH)>hLevel(b))});});
+ secs.forEach((sec,k)=>{
+  if(sec.skip||sec.size>=150||sec.parent||sec.media||(sec.hasLi&&sec.size>0))return;
+  const prev=secs[k-1],next=secs[k+1];
+  const ok=x=>x&&!x.skip&&x.lvl===sec.lvl&&x.size>0&&!x.parent&&!x.hasLi&&!x.media&&(sec.lvl>=3||x.size<150);
+  if(!(sec.size>0&&(ok(prev)||ok(next))))add(sec.i,0,sec.len,'thin-section',BUILTIN['thin-section']);
+ });
  const starts=[];blocks.forEach((b,i)=>{if(b.kind!=='h')for(const s of sentences(b.text)){const r=trimmed(s);starts.push({i,start:r.start,ya:/^Я(?![A-Za-zА-Яа-яЁё])/.test(b.text.slice(r.start))});}});
  if(starts.length>=10&&starts.filter(s=>s.ya).length/starts.length>0.15)for(const s of starts.filter(s=>s.ya))add(s.i,s.start,s.start+1,'ya-start',BUILTIN['ya-start']);
  return addEdits(issues,blocks).sort((a,b)=>a.block-b.block||a.start-b.start);
