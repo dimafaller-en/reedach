@@ -19,8 +19,8 @@
 ## Подключение одной строкой
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/reedach-widget@0.6.2/dist/reedach.min.js"
-        integrity="sha384-WC5xx+bGmCEZcBmEp0NXBYwuSuSL/M7jyMu4YGFh5km+xTxXMdgyAfhBN07jDnMs"
+<script src="https://cdn.jsdelivr.net/npm/reedach-widget@0.6.4/dist/reedach.min.js"
+        integrity="sha384-SO/lhL3VVpNSIXUzubP/k+Sc3+zWxPjZsK5174yTINaOGX7px6+Xn9YLLDhB4vDn"
         crossorigin="anonymous" defer></script>
 
 <textarea data-reedach
