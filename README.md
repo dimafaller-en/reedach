@@ -68,6 +68,17 @@ Reedach работает у вас: в браузере или на вашем �
 
 ## Как подключить
 
+```mermaid
+flowchart LR
+    TXT["Поле ввода или текст"] --> LIB["reedach (стиль в браузере и Node)"]
+    TXT --> WID["reedach-widget (подсветка и подсказки в textarea)"]
+    TXT --> WP["Плагин WordPress (редактор блоков)"]
+    WID -->|"POST /v1/check (опционально)"| SRV["reedach-server (Docker / Node)"]
+    SRV --> HUN["hunspell (орфография ru/en)"]
+    SRV --> AZ["Az.js + OpenCorpora (морфология)"]
+    SRV --> LIB
+```
+
 | Способ | Что проверяет | Подробности |
 |---|---|---|
 | [Виджет на странице](#виджет-на-любую-страницу) | стиль; с сервером — ещё орфографию и морфологию | [packages/widget](packages/widget/README.md) |
